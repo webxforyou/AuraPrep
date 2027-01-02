@@ -118,4 +118,48 @@
     }
     render();
   });
+
+  const mix = (n) => { const a = Array.from({ length: n }, (_, i) => i); for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const btn = (attr, i, text) => `<button type="button" class="btn" ${attr}="${i}">${h(text)}</button>`;
+
+  /* sort: tap an item, then tap the group it belongs to */
+  window.AuraLabs.register('sort', (el, lab, api) => {
+    let picked = -1, left = lab.items.length, mistakes = 0;
+    el.innerHTML = `<div class="game-pool">${mix(lab.items.length).map((i) => btn('data-item', i, api.t(lab.items[i][0]))).join('')}</div>
+      ${lab.buckets.map((b, i) => `<div class="bucket">${btn('data-bucket', i, api.t(b))}<ul></ul></div>`).join('')}
+      <p class="feedback" aria-live="polite">${h(api.t(tx('Tap an item, then its group.', 'पहले वस्तु, फिर उसका समूह चुनें।')))}</p>`;
+    const out = el.querySelector('p');
+    el.onclick = (e) => {
+      const item = e.target.closest('[data-item]'), bucket = e.target.closest('[data-bucket]');
+      if (item) { picked = +item.dataset.item; el.querySelectorAll('[data-item]').forEach((x) => x.classList.toggle('primary', x === item)); }
+      else if (bucket && picked >= 0) {
+        const ok = lab.items[picked][1] === +bucket.dataset.bucket;
+        out.className = 'feedback' + (ok ? '' : ' no');
+        out.textContent = api.t(ok ? tx('Correct!', 'सही!') : tx('Try another group.', 'दूसरा समूह आज़माएँ।'));
+        if (!ok) { mistakes++; return; }
+        bucket.parentElement.querySelector('ul').insertAdjacentHTML('beforeend', `<li>${h(api.t(lab.items[picked][0]))}</li>`);
+        el.querySelector(`[data-item="${picked}"]`).remove();
+        picked = -1;
+        if (!--left) api.complete(Math.max(0, lab.items.length - mistakes), lab.items.length);
+      }
+    };
+  });
+
+  /* order: tap the steps in the correct sequence */
+  window.AuraLabs.register('order', (el, lab, api) => {
+    let step = 0;
+    el.innerHTML = `<ol></ol><div class="game-pool">${mix(lab.steps.length).map((i) => btn('data-step', i, api.t(lab.steps[i]))).join('')}</div><p class="feedback" aria-live="polite">${h(api.t(tx('Tap the first step.', 'पहला चरण चुनें।')))}</p>`;
+    const out = el.querySelector('p');
+    el.onclick = (e) => {
+      const b = e.target.closest('[data-step]');
+      if (!b) return;
+      const ok = +b.dataset.step === step;
+      out.className = 'feedback' + (ok ? '' : ' no');
+      out.textContent = api.t(ok ? tx('Correct!', 'सही!') : tx('Another step comes first.', 'पहले कोई और चरण आता है।'));
+      if (!ok) return;
+      el.querySelector('ol').insertAdjacentHTML('beforeend', `<li>${h(api.t(lab.steps[step]))}</li>`);
+      b.remove();
+      if (++step === lab.steps.length) api.complete(step, step);
+    };
+  });
 })();

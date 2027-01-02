@@ -5,4 +5,6 @@ window.AURA_CONFIG = {
   SUPABASE_ANON_KEY:
     "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN6Z3FpaGFqY2VxZ2J2cWFrY3F3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg2MjcyNDgsImV4cCI6MjExNDIwMzI0OH0.ydrGnWAEyoCHW3hLa7ByD3LhBGokH250RxC53mXzqO4",
   SUPABASE_SDK: "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2",
+  /* Cloudflare Turnstile PUBLIC site key. Empty = no CAPTCHA widget. The SECRET key goes only in the Supabase dashboard. */
+  TURNSTILE_SITE_KEY: "",
 };

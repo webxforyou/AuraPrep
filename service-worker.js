@@ -1,20 +1,17 @@
-/* Bump CACHE_VERSION when app files change. SAVED_CACHE holds "Save Offline" items and is never auto-deleted. */
-const CACHE_VERSION = "v2.4.4";
+/* CACHE_VERSION is written by sync-www.ps1 from version.json. SAVED_CACHE holds "Save Offline" items and is never auto-deleted. */
+const CACHE_VERSION = "v2.5.0";
 const SHELL_CACHE = "auraprep-shell-" + CACHE_VERSION;
 const SAVED_CACHE = "auraprep-saved-v1";
 const SDK_URL = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
 const SHELL = [
-  "./",
-  "./index.html",
-  "./styles.css",
-  "./manifest.webmanifest",
-  "./data/manifest.js",
-  "./js/config.js",
-  "./js/supabase-client.js",
-  "./js/labs.js",
-  "./js/app.js",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png",
+  "./", "./index.html", "./styles.css", "./manifest.webmanifest",
+  "./data/manifest.js", "./data/content-hindi.js", "./data/content-english.js", "./data/content-maths.js",
+  "./data/content-science.js", "./data/content-social-science.js", "./data/content-security.js",
+  "./js/config.js", "./js/supabase-client.js", "./js/sync.js", "./js/labs.js", "./js/app.js",
+  "./js/hubs.js", "./js/search.js", "./js/auth.js", "./js/account.js",
+  "./notes/hindi.html", "./notes/english.html", "./notes/maths.html", "./notes/science.html",
+  "./notes/social-science.html", "./notes/security.html",
+  "./icons/icon-192.png", "./icons/icon-512.png",
 ];
 
 self.addEventListener("install", (e) => {

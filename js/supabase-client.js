@@ -81,6 +81,7 @@
       ? {
           id: u.id,
           email: u.email,
+          providers: (u.identities || []).map((i) => i.provider).concat((u.app_metadata && u.app_metadata.providers) || []),
           name:
             (u.user_metadata &&
               (u.user_metadata.display_name ||
@@ -138,6 +139,7 @@
   window.AuraCloud = {
     configured,
     secret,
+    isNative: isNativeApp,
     connect,
     get user() {
       return user;
@@ -145,30 +147,28 @@
     onAuth(fn) {
       onAuth = fn;
     },
-    async signUp(email, password, name) {
+    async signUp(email, password, name, captchaToken) {
       const c = await need();
       return !!unwrap(
-        await c.auth.signUp({
-          email,
-          password,
-          options: {
-            data: { display_name: name },
-            emailRedirectTo: authRedirectUrl(),
-          },
-        }),
+        await c.auth.signUp({ email, password, options: { data: { display_name: name }, captchaToken, emailRedirectTo: authRedirectUrl() } }),
       ).session;
     },
-    async signIn(email, password) {
-      unwrap(await (await need()).auth.signInWithPassword({ email, password }));
+    async signIn(email, password, captchaToken) {
+      unwrap(await (await need()).auth.signInWithPassword({ email, password, options: { captchaToken } }));
     },
+    /* In the Android app the OAuth page opens in the system browser tab; js/auth.js catches the deep link. */
     async signInWithGoogle() {
-      const c = await need();
-      unwrap(
+      const c = await need(), native = isNativeApp();
+      const data = unwrap(
         await c.auth.signInWithOAuth({
           provider: "google",
-          options: { redirectTo: authRedirectUrl("#/account") },
+          options: { redirectTo: authRedirectUrl(), skipBrowserRedirect: native },
         }),
       );
+      return native ? data.url : null;
+    },
+    async exchangeCode(code) {
+      unwrap(await (await need()).auth.exchangeCodeForSession(code));
     },
     async signOut() {
       const c = await connect();
@@ -181,19 +181,38 @@
       }
       setUser(null);
     },
-    async resetPassword(email) {
-      unwrap(
-        await (
-          await need()
-        ).auth.resetPasswordForEmail(email, {
-          redirectTo: isNativeApp()
-            ? authRedirectUrl()
-            : baseUrl() + "?recovery=1",
-        }),
-      );
+    async changePassword(password, currentPassword) {
+      const attrs = { password };
+      if (currentPassword) attrs.current_password = currentPassword;
+      unwrap(await (await need()).auth.updateUser(attrs));
     },
-    async updatePassword(password) {
-      unwrap(await (await need()).auth.updateUser({ password }));
+    async getProfile(id) {
+      const c = await need();
+      const pub = unwrap(await c.from("profiles").select("display_name,avatar_id").eq("id", id).maybeSingle());
+      const priv = unwrap(await c.from("profile_private").select("full_name,class,school,city").eq("user_id", id).maybeSingle());
+      return Object.assign({}, priv, pub);
+    },
+    async saveProfile(id, p) {
+      const c = await need();
+      unwrap(await c.from("profiles").update({ display_name: p.display_name, avatar_id: p.avatar_id }).eq("id", id));
+      unwrap(await c.from("profile_private").upsert(
+        { user_id: id, full_name: p.full_name, class: p.class, school: p.school, city: p.city },
+        { onConflict: "user_id" },
+      ));
+    },
+    async getProgress(id) {
+      return unwrap(await (await need()).from("user_progress").select("data,rev").eq("user_id", id).maybeSingle());
+    },
+    /* rev === null inserts the first row. Returns false when another device wrote first. */
+    async putProgress(id, data, rev) {
+      const c = await need();
+      if (rev === null) {
+        const res = await c.from("user_progress").insert({ user_id: id, data });
+        if (res.error && res.error.code === "23505") return false;
+        unwrap(res);
+        return true;
+      }
+      return unwrap(await c.from("user_progress").update({ data }).eq("user_id", id).eq("rev", rev).select("rev")).length === 1;
     },
     async saveScore(r) {
       // a database trigger ignores scores that are not better
